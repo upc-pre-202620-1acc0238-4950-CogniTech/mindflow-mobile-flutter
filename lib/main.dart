@@ -15,6 +15,7 @@ import 'features/auth/domain/auth_repository.dart';
 import 'features/auth/presentation/login_page.dart';
 import 'features/auth/presentation/pin_lock_page.dart';
 import 'features/settings/infrastructure/pin_api.dart';
+import 'features/settings/infrastructure/pin_status_cache.dart';
 import 'features/settings/presentation/settings_view_model.dart';
 import 'l10n/app_localizations.dart';
 
@@ -98,6 +99,7 @@ class _AuthGateState extends State<AuthGate> {
     if (!hasSession) return _GateDestination.loggedOut;
     try {
       final hasPin = await getIt<PinApi>().status();
+      await PinStatusCache.save(hasPin);
       return hasPin ? _GateDestination.needsPin : _GateDestination.loggedIn;
     } on ApiException catch (e) {
       if (e.isUnauthorized) {
@@ -105,6 +107,9 @@ class _AuthGateState extends State<AuthGate> {
         await auth.signOut();
         return _GateDestination.loggedOut;
       }
+      // Sin red solo se entra si sabemos que la cuenta no tiene PIN (con PIN no se
+      // puede verificar el código, así que la app se mantiene bloqueada).
+      if (e.isOffline && await PinStatusCache.read() == false) return _GateDestination.loggedIn;
       return _GateDestination.unreachable;
     } catch (_) {
       return _GateDestination.unreachable;

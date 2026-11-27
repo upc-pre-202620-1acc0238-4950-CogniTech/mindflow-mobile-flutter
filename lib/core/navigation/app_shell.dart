@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../features/auth/presentation/pin_lock_page.dart';
 import '../../features/chat/presentation/chat_page.dart';
 import '../../features/settings/infrastructure/pin_api.dart';
+import '../../features/settings/infrastructure/pin_status_cache.dart';
 import '../di/service_locator.dart';
 import '../../features/habits/presentation/habits_page.dart';
 import '../../features/insights/presentation/insights_page.dart';
+import '../../features/journal/domain/journal_repository.dart';
 import '../../features/journal/presentation/journal_list_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/today/presentation/today_page.dart';
@@ -42,6 +44,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _rememberPinStatus();
+  }
+
+  /// Tras iniciar sesión no se pasa por el arranque: aquí se guarda el estado del PIN
+  /// que permite abrir la app sin conexión.
+  Future<void> _rememberPinStatus() async {
+    if (!getIt.isRegistered<PinApi>()) return;
+    try {
+      await PinStatusCache.save(await getIt<PinApi>().status());
+    } catch (_) {
+      // Sin red: se queda el último valor conocido.
+    }
   }
 
   @override
@@ -58,8 +72,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.resumed) {
       final since = _backgroundedAt;
       _backgroundedAt = null;
+      _syncOfflineEntries();
       if (since != null && DateTime.now().difference(since) >= relockAfter) _relockIfPinSet();
     }
+  }
+
+  void _syncOfflineEntries() {
+    if (getIt.isRegistered<JournalRepository>()) getIt<JournalRepository>().syncPending();
   }
 
   Future<void> _relockIfPinSet() async {

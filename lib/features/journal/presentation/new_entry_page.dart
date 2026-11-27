@@ -4,6 +4,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../chat/presentation/chat_page.dart';
 import '../domain/journal_entry.dart';
+import 'entry_detail_page.dart';
 import 'new_entry_view_model.dart';
 
 class NewEntryPage extends StatefulWidget {
@@ -87,8 +88,9 @@ class _NewEntryPageState extends State<NewEntryPage> {
                     const SizedBox(height: 8),
                   ],
                   ElevatedButton(
-                    onPressed:
-                        _viewModel.isLoading ? null : () => _viewModel.save(_controller.text),
+                    onPressed: _viewModel.isLoading || _viewModel.savedEntry != null
+                        ? null
+                        : () => _viewModel.save(_controller.text),
                     child: _viewModel.isLoading
                         ? const SizedBox(
                             width: 20,
@@ -96,7 +98,32 @@ class _NewEntryPageState extends State<NewEntryPage> {
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Text('Guardar entrada'),
                   ),
-                  if (_viewModel.savedEntry != null) ...[
+                  if (_viewModel.savedEntry?.isPending == true) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: colors.tintBlue,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Sin conexión: guardamos tu entrada en este teléfono. Se enviará cuando '
+                            'vuelva la conexión y abras tu diario.',
+                            style: TextStyle(fontSize: 16, height: 1.5),
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton(
+                            onPressed: () => Navigator.of(context).pop(true),
+                            child: const Text('Listo'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (_viewModel.savedEntry?.isPending == false) ...[
                     const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.all(14),
@@ -118,7 +145,15 @@ class _NewEntryPageState extends State<NewEntryPage> {
                                 'La IA no está disponible en este momento. Tómate un momento para ti.',
                             style: const TextStyle(fontSize: 16, height: 1.5),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) =>
+                                    EntryDetailPage(entryId: _viewModel.savedEntry!.id))),
+                            icon: const Icon(Icons.label_outline),
+                            label: const Text('Añadir etiquetas o adjuntos'),
+                          ),
+                          const SizedBox(height: 4),
                           Row(
                             children: [
                               Expanded(

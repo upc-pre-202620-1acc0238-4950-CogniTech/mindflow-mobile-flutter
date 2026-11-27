@@ -27,10 +27,12 @@ val hasReleaseSigning = releaseStoreFile != null
 
 android {
     namespace = "pe.edu.upc.mindflow_workday"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications exige compilar contra la API 37 como mínimo.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -89,4 +91,8 @@ dependencies {
     // Import the Firebase BoM so library versions stay compatible with each other.
     implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
     implementation("com.google.firebase:firebase-analytics")
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

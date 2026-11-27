@@ -65,7 +65,7 @@ class TodayViewModel extends ChangeNotifier {
         category: 'Reflexión personal',
         sentiment: mood.sentiment,
       );
-      await refresh();
+      if (!checkInResult!.isPending) await refresh();
     } catch (_) {
       errorMessage = 'No se pudo guardar tu check-in. Intenta de nuevo.';
     } finally {

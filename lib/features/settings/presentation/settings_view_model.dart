@@ -11,10 +11,10 @@ import '../../profile/domain/user_profile.dart';
 import '../../subscriptions/application/get_my_subscription_use_case.dart';
 import '../../subscriptions/domain/subscription_plan.dart';
 import '../infrastructure/pin_api.dart';
+import '../infrastructure/pin_status_cache.dart';
 
 class SettingsViewModel extends ChangeNotifier {
   static const hideInSwitcherKey = 'hide_in_switcher';
-  static const _remindersKey = 'habit_reminders';
 
   final GetProfileUseCase getProfile;
   final PinApi pinApi;
@@ -46,7 +46,6 @@ class SettingsViewModel extends ChangeNotifier {
   bool hasPin = false;
   bool isMutatingPin = false;
   bool hideInSwitcher = false;
-  bool habitReminders = false;
 
   Future<void> _load() async {
     isLoading = true;
@@ -57,13 +56,11 @@ class SettingsViewModel extends ChangeNotifier {
         pinApi.status(),
         getMySubscription.execute(),
         prefs.getBool(hideInSwitcherKey),
-        prefs.getBool(_remindersKey),
       ]);
       profile = results[0] as UserProfile;
       hasPin = results[1] as bool;
       plan = (results[2] as CurrentSubscription).plan;
       hideInSwitcher = (results[3] as bool?) ?? false;
-      habitReminders = (results[4] as bool?) ?? true;
     } catch (_) {
       errorMessage = 'No se pudieron cargar algunos ajustes.';
     } finally {
@@ -78,6 +75,7 @@ class SettingsViewModel extends ChangeNotifier {
     try {
       await pinApi.set(pin);
       hasPin = true;
+      await PinStatusCache.save(true);
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -97,6 +95,7 @@ class SettingsViewModel extends ChangeNotifier {
       if (!valid) return 'PIN incorrecto.';
       await pinApi.remove();
       hasPin = false;
+      await PinStatusCache.save(false);
       return null;
     } on ApiException catch (e) {
       return e.message;
@@ -111,12 +110,6 @@ class SettingsViewModel extends ChangeNotifier {
     notifyListeners();
     await prefs.setBool(hideInSwitcherKey, enabled);
     await privacyChannel.setHideInSwitcher(enabled);
-  }
-
-  Future<void> setHabitReminders(bool enabled) async {
-    habitReminders = enabled;
-    notifyListeners();
-    await prefs.setBool(_remindersKey, enabled);
   }
 
   Future<void> setDarkMode(bool enabled) => themeController.setDark(enabled);

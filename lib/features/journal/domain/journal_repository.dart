@@ -23,4 +23,10 @@ abstract class JournalRepository {
   });
 
   Future<void> deleteEntry(int id);
+
+  /// Envía lo escrito sin conexión y devuelve cuántas entradas se sincronizaron.
+  Future<int> syncPending();
+
+  /// Descarta una entrada que todavía no se envió.
+  Future<void> discardPending(JournalEntry entry);
 }

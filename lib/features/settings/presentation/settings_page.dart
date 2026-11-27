@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/service_locator.dart';
+import '../../../core/legal/legal_links.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../ai_feedback/presentation/ai_feedback_history_page.dart';
 import '../../auth/presentation/login_page.dart';
 import '../../profile/presentation/profile_page.dart';
 import '../../subscriptions/presentation/plans_page.dart';
 import '../../support/presentation/support_page.dart';
-import '../../terms/presentation/terms_page.dart';
+import '../../reminders/presentation/reminders_page.dart';
 import 'pin_entry_dialog.dart';
 import 'settings_view_model.dart';
 
@@ -147,11 +148,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   onChanged: _viewModel.setDarkMode,
                 ),
                 _LanguageRow(viewModel: _viewModel),
-                _SettingsSwitchRow(
-                  title: 'Recordatorios de hábitos',
-                  subtitle: 'Se guarda como tu preferencia en este dispositivo',
-                  value: _viewModel.habitReminders,
-                  onChanged: _viewModel.setHabitReminders,
+                _SettingsNavRow(
+                  title: 'Recordatorios',
+                  subtitle: 'Hábitos e hidratación, con tu propio horario',
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const RemindersPage())),
                 ),
                 _SectionLabel('Plan'),
                 _SettingsNavRow(
@@ -181,9 +182,12 @@ class _SettingsPageState extends State<SettingsPage> {
                       .push(MaterialPageRoute(builder: (_) => const AiFeedbackHistoryPage())),
                 ),
                 _SettingsNavRow(
-                  title: 'Términos y privacidad',
-                  onTap: () =>
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TermsPage())),
+                  title: 'Términos y Condiciones',
+                  onTap: () => openLegalDocument(context, termsUrl),
+                ),
+                _SettingsNavRow(
+                  title: 'Política de Privacidad',
+                  onTap: () => openLegalDocument(context, privacyUrl),
                 ),
                 const SizedBox(height: 20),
                 OutlinedButton(

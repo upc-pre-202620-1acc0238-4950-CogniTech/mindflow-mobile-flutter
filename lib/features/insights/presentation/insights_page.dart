@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/di/service_locator.dart';
 import '../../../core/theme/app_colors.dart';
+import 'ai_insights_section.dart';
 import 'insights_view_model.dart';
 
 class InsightsPage extends StatefulWidget {
@@ -188,6 +189,8 @@ class _InsightsPageState extends State<InsightsPage> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 18),
+                    AiInsightsSection(viewModel: _viewModel),
                     Container(
                       margin: const EdgeInsets.only(top: 20),
                       padding: const EdgeInsets.only(top: 12),
