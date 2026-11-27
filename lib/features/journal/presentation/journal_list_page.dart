@@ -104,7 +104,7 @@ class _JournalListPageState extends State<JournalListPage> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<int>(
-                            value: _viewModel.categoryIndex,
+                            initialValue: _viewModel.categoryIndex,
                             isExpanded: true,
                             decoration: const InputDecoration(isDense: true),
                             items: List.generate(
@@ -123,7 +123,7 @@ class _JournalListPageState extends State<JournalListPage> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: DropdownButtonFormField<int>(
-                            value: _viewModel.sentimentIndex,
+                            initialValue: _viewModel.sentimentIndex,
                             isExpanded: true,
                             decoration: const InputDecoration(isDense: true),
                             items: List.generate(
