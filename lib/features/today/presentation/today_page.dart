@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/service_locator.dart';
 import '../../../core/theme/app_colors.dart';
@@ -156,20 +157,17 @@ class _TodayPageState extends State<TodayPage> {
                             TodayViewModel.moods[_viewModel.selectedMood!].sentiment ==
                                 'negative') ...[
                           const SizedBox(height: 10),
-                          RichText(
-                            text: TextSpan(
-                              style: TextStyle(fontSize: 14, color: colors.text),
-                              children: [
-                                const TextSpan(
-                                    text: 'Si se siente pesado, la Línea 113, opción 5, es '
-                                        'gratuita y está disponible las 24 horas. '),
-                                TextSpan(
-                                  text: 'Llamar al 113',
-                                  style: TextStyle(
-                                      color: colors.crisisText, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
+                          Text(
+                            'Si se siente pesado, la Línea 113, opción 5, es gratuita y está '
+                            'disponible las 24 horas.',
+                            style: TextStyle(fontSize: 14, color: colors.text),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => launchUrl(Uri.parse('tel:113')),
+                            style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero, foregroundColor: colors.crisisText),
+                            icon: const Icon(Icons.call_outlined, size: 18),
+                            label: const Text('Llamar al 113'),
                           ),
                         ],
                         const SizedBox(height: 12),
@@ -185,6 +183,12 @@ class _TodayPageState extends State<TodayPage> {
                                       strokeWidth: 2, color: Colors.white))
                               : const Text('Guardar y hablarlo'),
                         ),
+                        if (_viewModel.checkInResult?.isPending == true) ...[
+                          const SizedBox(height: 10),
+                          const Text(
+                              'Sin conexión: tu check-in se guardó en el teléfono y se enviará después.',
+                              style: TextStyle(fontSize: 14, height: 1.4)),
+                        ],
                         if (_viewModel.checkInResult?.aiResponse != null) ...[
                           const SizedBox(height: 10),
                           Text(_viewModel.checkInResult!.aiResponse!,

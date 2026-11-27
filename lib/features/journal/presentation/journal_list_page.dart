@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../domain/journal_entry.dart';
+import '../domain/journal_repository.dart';
 import 'entry_detail_page.dart';
 import 'journal_calendar_view.dart';
 import 'journal_list_view_model.dart';
@@ -220,6 +221,29 @@ class _EntryRow extends StatelessWidget {
     final colors = context.colors;
     return InkWell(
       onTap: () async {
+        if (entry.isPending) {
+          final discard = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Pendiente de enviar'),
+              content: SingleChildScrollView(
+                child: Text('${entry.content}\n\nSe enviará cuando vuelva la conexión.'),
+              ),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: const Text('Descartar', style: TextStyle(color: Colors.red))),
+                TextButton(
+                    onPressed: () => Navigator.of(context).pop(false), child: const Text('Cerrar')),
+              ],
+            ),
+          );
+          if (discard == true) {
+            await getIt<JournalRepository>().discardPending(entry);
+            onChanged();
+          }
+          return;
+        }
         final changed = await Navigator.of(context).push<bool>(
             MaterialPageRoute(builder: (_) => EntryDetailPage(entryId: entry.id)));
         if (changed == true) onChanged();
@@ -235,8 +259,6 @@ class _EntryRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(_dayLabel(entry.date),
-                      style: TextStyle(fontSize: 13, color: colors.textSecondary)),
-                  Text(DateFormat('HH:mm').format(entry.date),
                       style: TextStyle(fontSize: 13, color: colors.textSecondary)),
                 ],
               ),
@@ -257,6 +279,13 @@ class _EntryRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text('${entry.category} · ${entry.sentimentLabel}',
                       style: const TextStyle(fontSize: 13)),
+                  if (entry.tags.isNotEmpty)
+                    Text(entry.tags.map((t) => '#${t.name}').join('  '),
+                        style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                  if (entry.isPending)
+                    Text('Pendiente de sincronizar',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600, color: colors.warningText)),
                 ],
               ),
             ),

@@ -50,15 +50,55 @@ class JournalApi {
 
   Future<void> deleteEntry(int id) => client.delete('/journal/entries/$id');
 
+  static String isoDate(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Devuelve los `client_id` que el servidor ya procesó.
+  Future<Set<String>> syncEntries(List<Map<String, dynamic>> items) async {
+    final json = await client.post('/journal/entries/sync', body: items);
+    return (json as List).map((e) => (e as Map<String, dynamic>)['client_id'] as String).toSet();
+  }
+
+  Future<List<EntryTag>> getTags() async {
+    final json = await client.get('/journal/tags');
+    return (json as List).map((e) => EntryTag.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Si ya existe una etiqueta con ese nombre, el servidor devuelve la existente.
+  Future<EntryTag> createTag(String name) async {
+    final json = await client.post('/journal/tags', body: {'name': name});
+    return EntryTag.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<void> addEntryTag({required int entryId, required int tagId}) =>
+      client.post('/journal/entry-tags', body: {'entry_id': entryId, 'tag_id': tagId});
+
+  Future<void> removeEntryTag({required int entryId, required int tagId}) async {
+    final links = await client.get('/journal/entry-tags', query: {'entryId': entryId}) as List;
+    for (final link in links.cast<Map<String, dynamic>>()) {
+      if (link['tag_id'] == tagId) await client.delete('/journal/entry-tags/${link['id']}');
+    }
+  }
+
+  Future<EntryMedia> uploadMedia({
+    required int entryId,
+    required String filename,
+    required List<int> bytes,
+  }) async {
+    final json = await client.postFile('/journal/media/upload',
+        fields: {'entryId': '$entryId'}, filename: filename, bytes: bytes);
+    return EntryMedia.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<void> deleteMedia(int id) => client.delete('/journal/media/$id');
+
   Future<JournalEntry> createEntry({
     required String content,
     required String category,
     String sentiment = 'neutral',
     String title = '',
   }) async {
-    final today = DateTime.now();
-    final date =
-        '${today.year.toString().padLeft(4, '0')}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    final date = isoDate(DateTime.now());
     final json = await client.post('/journal/entries', body: {
       'date': date,
       'title': title,

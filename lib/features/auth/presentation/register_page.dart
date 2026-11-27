@@ -5,7 +5,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/navigation/app_shell.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../terms/presentation/terms_page.dart';
+import '../../../core/legal/legal_links.dart';
 import 'login_view_model.dart';
 import 'register_view_model.dart';
 
@@ -161,14 +161,14 @@ class _RegisterPageState extends State<RegisterPage> {
                                     text: l10n.termsOfService,
                                     style: TextStyle(
                                         color: colors.primary, fontWeight: FontWeight.w600),
-                                    recognizer: _openTerms(context),
+                                    recognizer: _openLegal(context, termsUrl),
                                   ),
                                   TextSpan(text: l10n.acceptTermsAnd),
                                   TextSpan(
                                     text: l10n.privacyPolicy,
                                     style: TextStyle(
                                         color: colors.primary, fontWeight: FontWeight.w600),
-                                    recognizer: _openTerms(context),
+                                    recognizer: _openLegal(context, privacyUrl),
                                   ),
                                   const TextSpan(text: '.'),
                                 ],
@@ -226,9 +226,7 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  GestureRecognizer _openTerms(BuildContext context) {
-    return TapGestureRecognizer()
-      ..onTap = () => Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const TermsPage()));
+  GestureRecognizer _openLegal(BuildContext context, String url) {
+    return TapGestureRecognizer()..onTap = () => openLegalDocument(context, url);
   }
 }

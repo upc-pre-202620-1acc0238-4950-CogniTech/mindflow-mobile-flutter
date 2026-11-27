@@ -1,5 +1,9 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/journal/infrastructure/offline_journal_store.dart';
+import '../../features/reminders/domain/reminder_settings.dart';
+import '../../features/reminders/infrastructure/reminder_scheduler.dart';
+import '../../features/reminders/presentation/reminders_view_model.dart';
 import '../../features/ai_feedback/application/get_ai_feedback_summary_use_case.dart';
 import '../../features/ai_feedback/application/get_my_ai_feedback_use_case.dart';
 import '../../features/ai_feedback/application/submit_ai_feedback_use_case.dart';
@@ -61,6 +65,7 @@ import '../../features/profile/application/get_profile_use_case.dart';
 import '../../features/profile/application/update_profile_use_case.dart';
 import '../../features/profile/infrastructure/profile_api.dart';
 import '../../features/profile/presentation/profile_view_model.dart';
+import '../../features/settings/infrastructure/pin_status_cache.dart';
 import '../../features/settings/infrastructure/pin_api.dart';
 import '../../features/settings/presentation/settings_view_model.dart';
 import '../../features/subscriptions/application/get_my_subscription_use_case.dart';
@@ -112,12 +117,22 @@ void setupDependencies() {
   getIt.registerLazySingleton<ThemeController>(() => ThemeController(prefs: getIt<LocalPrefs>()));
   getIt.registerLazySingleton<LocaleController>(() => LocaleController(prefs: getIt<LocalPrefs>()));
   getIt.registerLazySingleton<PrivacyChannel>(() => PrivacyChannel());
+  getIt.registerLazySingleton<ReminderScheduler>(() => LocalNotificationsReminderScheduler());
+  getIt.registerFactory<RemindersViewModel>(
+      () => RemindersViewModel(prefs: getIt<LocalPrefs>(), scheduler: getIt<ReminderScheduler>()));
 
   // Auth
   getIt.registerLazySingleton<AuthApi>(() => AuthApi(client: getIt<ApiClient>()));
   getIt.registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(
         api: getIt<AuthApi>(),
         tokenStorage: getIt<TokenStorage>(),
+        onSignOut: () async {
+          // La cola sin enviar se conserva (es de ese usuario); la copia de lectura se borra.
+          await getIt<OfflineJournalStore>().clearCache();
+          await PinStatusCache.clear();
+          await getIt<ReminderScheduler>().cancelAll();
+          await getIt<LocalPrefs>().setString(RemindersViewModel.storageKey, const ReminderSettings().encode());
+        },
       ));
   getIt.registerLazySingleton<SignInUseCase>(
       () => SignInUseCase(repository: getIt<AuthRepository>()));
@@ -143,7 +158,13 @@ void setupDependencies() {
   getIt.registerLazySingleton<UpdateProfileUseCase>(
       () => UpdateProfileUseCase(api: getIt<ProfileApi>()));
   getIt.registerLazySingleton<DeleteAccountUseCase>(
-      () => DeleteAccountUseCase(api: getIt<ProfileApi>()));
+      () => DeleteAccountUseCase(
+          api: getIt<ProfileApi>(),
+          onDeleted: () async {
+            final store = getIt<OfflineJournalStore>();
+            final owner = await store.currentOwner();
+            if (owner != null) await store.removeAllFor(owner);
+          }));
   getIt.registerFactory<ProfileViewModel>(() => ProfileViewModel(
         getProfile: getIt<GetProfileUseCase>(),
         updateProfile: getIt<UpdateProfileUseCase>(),
@@ -265,7 +286,9 @@ void setupDependencies() {
   // Journal
   getIt.registerLazySingleton<JournalApi>(() => JournalApi(client: getIt<ApiClient>()));
   getIt.registerLazySingleton<JournalRepository>(
-      () => JournalRepositoryImpl(api: getIt<JournalApi>()));
+      () => JournalRepositoryImpl(api: getIt<JournalApi>(), offline: getIt<OfflineJournalStore>()));
+  getIt.registerLazySingleton<OfflineJournalStore>(
+      () => OfflineJournalStore(prefs: getIt<LocalPrefs>(), tokenStorage: getIt<TokenStorage>()));
   getIt.registerLazySingleton<GetRecentEntriesUseCase>(
       () => GetRecentEntriesUseCase(repository: getIt<JournalRepository>()));
   getIt.registerLazySingleton<CreateJournalEntryUseCase>(
@@ -283,6 +306,7 @@ void setupDependencies() {
   getIt.registerFactory<JournalListViewModel>(
       () => JournalListViewModel(getEntries: getIt<GetJournalEntriesUseCase>()));
   getIt.registerFactory<EntryDetailViewModel>(() => EntryDetailViewModel(
+        extrasApi: getIt<JournalApi>(),
         getEntry: getIt<GetJournalEntryUseCase>(),
         updateEntry: getIt<UpdateJournalEntryUseCase>(),
         deleteEntry: getIt<DeleteJournalEntryUseCase>(),
@@ -296,6 +320,7 @@ void setupDependencies() {
   getIt.registerLazySingleton<ExportReportUseCase>(
       () => ExportReportUseCase(api: getIt<AnalyticsApi>()));
   getIt.registerFactory<InsightsViewModel>(() => InsightsViewModel(
+        analyticsApi: getIt<AnalyticsApi>(),
         getDashboard: getIt<GetDashboardUseCase>(),
         getHabits: getIt<GetHabitsUseCase>(),
         exportReport: getIt<ExportReportUseCase>(),

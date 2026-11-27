@@ -7,8 +7,10 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthApi api;
   final TokenStorage tokenStorage;
 
-  
-  AuthRepositoryImpl({required this.api, required this.tokenStorage});
+    /// Limpieza adicional al cerrar sesión (recordatorios, datos sin conexión).
+  final Future<void> Function()? onSignOut;
+
+  AuthRepositoryImpl({required this.api, required this.tokenStorage, this.onSignOut});
 
   AuthSession _sessionFromJson(Map<String, dynamic> json) => AuthSession(
         id: json['id'] as int,
@@ -55,6 +57,13 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<void> signOut() => tokenStorage.clear();
+  Future<void> signOut() async {
+    await tokenStorage.clear();
+    try {
+      await onSignOut?.call();
+    } catch (_) {
+      // La sesión ya se cerró; un fallo de limpieza no debe impedirlo.
+    }
+  }
   
 }

@@ -8,6 +8,7 @@ import '../../chat/presentation/chat_page.dart';
 import '../../wellness/presentation/wellness_exercises_page.dart';
 import '../domain/journal_entry.dart';
 import 'entry_detail_view_model.dart';
+import 'entry_extras_section.dart';
 import 'new_entry_view_model.dart';
 
 class EntryDetailPage extends StatefulWidget {
@@ -123,7 +124,7 @@ class _EntryDetailPageState extends State<EntryDetailPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    DateFormat('EEEE · HH:mm').format(entry.date),
+                    DateFormat('EEEE d MMMM').format(entry.date),
                     style: TextStyle(fontSize: 13, color: colors.textSecondary),
                   ),
                   const SizedBox(height: 2),
@@ -197,6 +198,10 @@ class _EntryDetailPageState extends State<EntryDetailPage> {
                                   CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                           : const Text('Guardar cambios'),
                     ),
+                  ],
+                  if (!_editing) ...[
+                    const SizedBox(height: 20),
+                    EntryExtrasSection(viewModel: _viewModel),
                   ],
                   if (!_editing && entry.aiResponse != null) ...[
                     const SizedBox(height: 20),

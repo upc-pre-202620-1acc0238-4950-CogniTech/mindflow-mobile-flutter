@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../domain/ai_insights.dart';
 import '../domain/analytics_dashboard.dart';
 
 class AnalyticsApi {
@@ -11,6 +12,21 @@ class AnalyticsApi {
       'to': _isoDate(to),
     });
     return AnalyticsDashboard.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<WeeklySummary> getWeeklySummary() async {
+    final json = await client.get('/analytics/weekly-summary') as Map<String, dynamic>;
+    return WeeklySummary.fromJson(json);
+  }
+
+  Future<List<WordCount>> getWordCloud({required DateTime from, required DateTime to}) async {
+    final json = await client.get('/analytics/word-cloud', query: {
+      'from': _isoDate(from),
+      'to': _isoDate(to),
+    }) as Map<String, dynamic>;
+    return ((json['words'] as List?) ?? [])
+        .map((e) => WordCount.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<List<int>> downloadCsv() => client.getBytes('/analytics/report.csv');
