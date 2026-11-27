@@ -1,9 +1,11 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest.dart' as tz_data;
+// Incluye los alias (por ejemplo "GMT") que Android puede informar como zona del teléfono.
+import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../domain/reminder_settings.dart';
+import '../domain/zone_resolver.dart';
 
 abstract class ReminderScheduler {
   /// Pide el permiso de notificaciones. Devuelve false si el usuario lo niega.
@@ -23,13 +25,17 @@ class LocalNotificationsReminderScheduler implements ReminderScheduler {
 
   Future<void> _initialize() async {
     tz_data.initializeTimeZones();
+    String? deviceZone;
     try {
-      final zone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(zone.identifier));
+      deviceZone = (await FlutterTimezone.getLocalTimezone()).identifier;
     } catch (_) {
-      // Zona desconocida para la base de datos: Perú es el público objetivo.
-      tz.setLocalLocation(tz.getLocation('America/Lima'));
+      deviceZone = null;
     }
+    tz.setLocalLocation(tz.getLocation(resolveZoneName(
+      deviceZone,
+      DateTime.now().timeZoneOffset,
+      tz.timeZoneDatabase.locations.containsKey,
+    )));
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),

@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mindflow_workday/core/storage/local_prefs.dart';
 import 'package:mindflow_workday/features/insights/domain/ai_insights.dart';
 import 'package:mindflow_workday/features/reminders/domain/reminder_settings.dart';
+import 'package:mindflow_workday/features/reminders/domain/zone_resolver.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:mindflow_workday/features/reminders/infrastructure/reminder_scheduler.dart';
 import 'package:mindflow_workday/features/reminders/presentation/reminders_view_model.dart';
 
@@ -70,6 +73,24 @@ void main() {
       expect(decoded.hydrationEveryHours, 4);
       expect(ReminderSettings.decode('{roto').anyEnabled, isFalse);
       expect(ReminderSettings.decode('{"habitsMinute":"texto"}').habitsMinute, 1200);
+    });
+  });
+
+  group('Zona horaria de los recordatorios', () {
+    setUpAll(tz_data.initializeTimeZones);
+    bool exists(String name) => tz.timeZoneDatabase.locations.containsKey(name);
+
+    test('usa la zona del teléfono, incluidos los alias como GMT', () {
+      expect(resolveZoneName('America/Lima', const Duration(hours: -5), exists), 'America/Lima');
+      expect(resolveZoneName('GMT', Duration.zero, exists), 'GMT');
+    });
+
+    test('una zona desconocida conserva la diferencia horaria real', () {
+      for (final hours in [-8, -5, 0, 2, 9]) {
+        final name = resolveZoneName('Zona/Rara', Duration(hours: hours), exists);
+        final now = tz.TZDateTime.now(tz.getLocation(name));
+        expect(now.timeZoneOffset, Duration(hours: hours), reason: name);
+      }
     });
   });
 
