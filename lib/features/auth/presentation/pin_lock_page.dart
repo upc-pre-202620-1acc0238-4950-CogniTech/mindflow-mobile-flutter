@@ -14,7 +14,10 @@ import 'login_page.dart';
 /// against the backend. Previously the setting saved a preference but
 /// nothing ever re-prompted for it, so it had no real effect.
 class PinLockPage extends StatefulWidget {
-  const PinLockPage({super.key});
+  /// When true the page is pushed over the running [AppShell] (re-lock after
+  /// the app comes back from the background) and simply pops on success.
+  final bool overlay;
+  const PinLockPage({super.key, this.overlay = false});
 
   @override
   State<PinLockPage> createState() => _PinLockPageState();
@@ -63,6 +66,10 @@ class _PinLockPageState extends State<PinLockPage> {
     }
     if (!mounted) return;
     if (valid) {
+      if (widget.overlay) {
+        Navigator.of(context).pop();
+        return;
+      }
       Navigator.of(context)
           .pushReplacement(MaterialPageRoute(builder: (_) => const AppShell()));
       return;

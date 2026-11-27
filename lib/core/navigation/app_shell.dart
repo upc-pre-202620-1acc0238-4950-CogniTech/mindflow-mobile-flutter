@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../features/auth/presentation/pin_lock_page.dart';
 import '../../features/chat/presentation/chat_page.dart';
+import '../../features/settings/infrastructure/pin_api.dart';
+import '../di/service_locator.dart';
 import '../../features/habits/presentation/habits_page.dart';
 import '../../features/insights/presentation/insights_page.dart';
 import '../../features/journal/presentation/journal_list_page.dart';
@@ -18,16 +21,68 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
-  int _index = 0;
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
+  /// How long the app can stay in the background before the PIN is asked again.
+  static const relockAfter = Duration(seconds: 30);
 
-  static const _pages = [
-    TodayPage(),
-    JournalListPage(),
-    HabitsPage(),
-    InsightsPage(),
-    SettingsPage(),
+  int _index = 0;
+  DateTime? _backgroundedAt;
+  bool _relocking = false;
+  final _insightsRefresh = ValueNotifier<int>(0);
+
+  late final List<Widget> _pages = [
+    const TodayPage(),
+    const JournalListPage(),
+    const HabitsPage(),
+    InsightsPage(refreshSignal: _insightsRefresh),
+    const SettingsPage(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _insightsRefresh.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _backgroundedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final since = _backgroundedAt;
+      _backgroundedAt = null;
+      if (since != null && DateTime.now().difference(since) >= relockAfter) _relockIfPinSet();
+    }
+  }
+
+  Future<void> _relockIfPinSet() async {
+    if (_relocking) return;
+    _relocking = true;
+    try {
+      final hasPin = await getIt<PinApi>().status();
+      if (!hasPin || !mounted) return;
+      await Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute(builder: (_) => const PopScope(canPop: false, child: PinLockPage(overlay: true))),
+      );
+    } catch (_) {
+      // Offline or expired token: nothing to lock against; the next API call
+      // handles a 401 on its own.
+    } finally {
+      _relocking = false;
+    }
+  }
+
+  void _onTab(int i) {
+    setState(() => _index = i);
+    if (i == 3) _insightsRefresh.value++;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +99,7 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
+        onTap: _onTab,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.today_outlined), label: 'Hoy'),
           BottomNavigationBarItem(icon: Icon(Icons.menu_book_outlined), label: 'Diario'),

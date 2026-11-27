@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -6,7 +7,10 @@ import '../../../core/theme/app_colors.dart';
 import 'insights_view_model.dart';
 
 class InsightsPage extends StatefulWidget {
-  const InsightsPage({super.key});
+  /// Bumped by the shell each time the user opens this tab, so the numbers
+  /// are not stale after logging entries or habits elsewhere.
+  final ValueListenable<int>? refreshSignal;
+  const InsightsPage({super.key, this.refreshSignal});
 
   @override
   State<InsightsPage> createState() => _InsightsPageState();
@@ -19,6 +23,17 @@ class _InsightsPageState extends State<InsightsPage> {
   void initState() {
     super.initState();
     _viewModel = getIt<InsightsViewModel>();
+    widget.refreshSignal?.addListener(_onRefreshSignal);
+  }
+
+  void _onRefreshSignal() {
+    if (!_viewModel.isLoading) _viewModel.refresh();
+  }
+
+  @override
+  void dispose() {
+    widget.refreshSignal?.removeListener(_onRefreshSignal);
+    super.dispose();
   }
 
   Future<void> _export({required bool pdf}) async {
