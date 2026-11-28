@@ -11,6 +11,7 @@ import '../../features/ai_feedback/infrastructure/ai_feedback_api.dart';
 import '../../features/ai_feedback/presentation/ai_feedback_history_view_model.dart';
 import '../../features/auth/application/forgot_password_use_case.dart';
 import '../../features/auth/application/google_auth_use_case.dart';
+import '../../features/auth/infrastructure/google_credential_provider.dart';
 import '../../features/auth/application/sign_in_use_case.dart';
 import '../../features/auth/application/sign_up_use_case.dart';
 import '../../features/auth/domain/auth_repository.dart';
@@ -117,6 +118,7 @@ void setupDependencies() {
   getIt.registerLazySingleton<ThemeController>(() => ThemeController(prefs: getIt<LocalPrefs>()));
   getIt.registerLazySingleton<LocaleController>(() => LocaleController(prefs: getIt<LocalPrefs>()));
   getIt.registerLazySingleton<PrivacyChannel>(() => PrivacyChannel());
+  getIt.registerLazySingleton<GoogleCredentialProvider>(() => GoogleSignInCredentialProvider());
   getIt.registerLazySingleton<ReminderScheduler>(() => LocalNotificationsReminderScheduler());
   getIt.registerFactory<RemindersViewModel>(
       () => RemindersViewModel(prefs: getIt<LocalPrefs>(), scheduler: getIt<ReminderScheduler>()));
@@ -131,6 +133,8 @@ void setupDependencies() {
           await getIt<OfflineJournalStore>().clearCache();
           await PinStatusCache.clear();
           await getIt<ReminderScheduler>().cancelAll();
+          // Al final: necesita los servicios de Google y no debe frenar la limpieza local.
+          await getIt<GoogleCredentialProvider>().signOut();
           await getIt<LocalPrefs>().setString(RemindersViewModel.storageKey, const ReminderSettings().encode());
         },
       ));
@@ -145,6 +149,7 @@ void setupDependencies() {
   getIt.registerFactory<LoginViewModel>(() => LoginViewModel(
         signIn: getIt<SignInUseCase>(),
         googleAuth: getIt<GoogleAuthUseCase>(),
+        googleCredentials: getIt<GoogleCredentialProvider>(),
       ));
   getIt.registerFactory<RegisterViewModel>(
       () => RegisterViewModel(signUp: getIt<SignUpUseCase>()));
