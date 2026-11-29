@@ -30,11 +30,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _index = 0;
   DateTime? _backgroundedAt;
   bool _relocking = false;
+  /// Las pestañas se mantienen vivas en el IndexedStack: se les avisa al volver a ellas
+  /// para que muestren lo creado o cambiado desde otra.
+  final _todayRefresh = ValueNotifier<int>(0);
+  final _journalRefresh = ValueNotifier<int>(0);
   final _insightsRefresh = ValueNotifier<int>(0);
 
   late final List<Widget> _pages = [
-    const TodayPage(),
-    const JournalListPage(),
+    TodayPage(refreshSignal: _todayRefresh),
+    JournalListPage(refreshSignal: _journalRefresh),
     const HabitsPage(),
     InsightsPage(refreshSignal: _insightsRefresh),
     const SettingsPage(),
@@ -61,6 +65,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _todayRefresh.dispose();
+    _journalRefresh.dispose();
     _insightsRefresh.dispose();
     super.dispose();
   }
@@ -100,7 +106,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   void _onTab(int i) {
     setState(() => _index = i);
-    if (i == 3) _insightsRefresh.value++;
+    final signal = {0: _todayRefresh, 1: _journalRefresh, 3: _insightsRefresh}[i];
+    if (signal != null) signal.value++;
   }
 
   @override

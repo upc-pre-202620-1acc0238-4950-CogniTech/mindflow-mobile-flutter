@@ -308,7 +308,7 @@ class _HabitRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  paused ? 'Pausado por IA' : '${habit.streak} días',
+                  paused ? 'Pausado por IA' : '${habit.streak} ${habit.streak == 1 ? 'día' : 'días'}',
                   style: TextStyle(fontSize: 13, color: colors.textSecondary),
                 ),
               ],

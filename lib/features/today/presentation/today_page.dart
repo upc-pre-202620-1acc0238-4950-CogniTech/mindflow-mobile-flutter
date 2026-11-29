@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -14,7 +15,8 @@ import '../../wellness/presentation/wellness_exercises_page.dart';
 import 'today_view_model.dart';
 
 class TodayPage extends StatefulWidget {
-  const TodayPage({super.key});
+  final ValueListenable<int>? refreshSignal;
+  const TodayPage({super.key, this.refreshSignal});
 
   @override
   State<TodayPage> createState() => _TodayPageState();
@@ -27,6 +29,17 @@ class _TodayPageState extends State<TodayPage> {
   void initState() {
     super.initState();
     _viewModel = getIt<TodayViewModel>();
+    widget.refreshSignal?.addListener(_onRefreshSignal);
+  }
+
+  void _onRefreshSignal() {
+    if (!_viewModel.isLoading) _viewModel.refresh();
+  }
+
+  @override
+  void dispose() {
+    widget.refreshSignal?.removeListener(_onRefreshSignal);
+    super.dispose();
   }
 
   @override
