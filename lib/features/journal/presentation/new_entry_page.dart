@@ -151,7 +151,7 @@ class _NewEntryPageState extends State<NewEntryPage> {
                                 builder: (_) =>
                                     EntryDetailPage(entryId: _viewModel.savedEntry!.id))),
                             icon: const Icon(Icons.label_outline),
-                            label: const Text('Añadir etiquetas o adjuntos'),
+                            label: const Text('Añadir etiquetas'),
                           ),
                           const SizedBox(height: 4),
                           Row(

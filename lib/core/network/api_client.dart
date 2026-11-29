@@ -132,24 +132,6 @@ class ApiClient {
     return _decode(await _send(() => _client.delete(_uri(path), headers: headers)), auth: auth);
   }
 
-  /// Sube un archivo como `multipart/form-data`. Usa un plazo mayor que el resto.
-  Future<dynamic> postFile(
-    String path, {
-    required Map<String, String> fields,
-    required String filename,
-    required List<int> bytes,
-  }) async {
-    final headers = await _headers()..remove('Content-Type');
-    final response = await _send(() async {
-      final request = http.MultipartRequest('POST', _uri(path))
-        ..headers.addAll(headers)
-        ..fields.addAll(fields)
-        ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
-      return http.Response.fromStream(await _client.send(request));
-    });
-    return _decode(response, auth: true);
-  }
-
   /// For non-JSON responses (file downloads such as the CSV/PDF reports).
   Future<List<int>> getBytes(String path, {Map<String, dynamic>? query, bool auth = true}) async {
     final headers = await _headers(auth: auth);

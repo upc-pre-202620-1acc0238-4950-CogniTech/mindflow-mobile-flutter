@@ -80,18 +80,6 @@ class JournalApi {
     }
   }
 
-  Future<EntryMedia> uploadMedia({
-    required int entryId,
-    required String filename,
-    required List<int> bytes,
-  }) async {
-    final json = await client.postFile('/journal/media/upload',
-        fields: {'entryId': '$entryId'}, filename: filename, bytes: bytes);
-    return EntryMedia.fromJson(json as Map<String, dynamic>);
-  }
-
-  Future<void> deleteMedia(int id) => client.delete('/journal/media/$id');
-
   Future<JournalEntry> createEntry({
     required String content,
     required String category,

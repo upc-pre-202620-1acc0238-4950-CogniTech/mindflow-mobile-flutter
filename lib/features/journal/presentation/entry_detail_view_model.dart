@@ -33,21 +33,6 @@ class EntryDetailViewModel extends ChangeNotifier {
   String? extrasError;
   List<EntryTag> userTags = [];
 
-  /// Tipos y tamaño que admite el backend.
-  static const allowedExtensions = [
-    'jpg', 'jpeg', 'png', 'gif', 'webp', 'mp3', 'wav', 'ogg', 'mp4', 'webm', 'pdf'
-  ];
-  static const maxAttachmentBytes = 10 * 1024 * 1024 - 64 * 1024;
-  static const allowedMimeTypes = [
-    'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'audio/mpeg', 'audio/wav',
-    'audio/x-wav', 'audio/ogg', 'video/mp4', 'video/webm', 'application/pdf'
-  ];
-
-  void rejectTooLarge() {
-    extrasError = 'El archivo supera el límite de 10 MB.';
-    notifyListeners();
-  }
-
   Future<void> loadUserTags() async {
     try {
       userTags = await extrasApi.getTags();
@@ -68,20 +53,6 @@ class EntryDetailViewModel extends ChangeNotifier {
   Future<void> removeTag(EntryTag tag) => _changeExtras(() async {
         await extrasApi.removeEntryTag(entryId: entry!.id, tagId: tag.id);
         entry = entry!.copyWith(tags: entry!.tags.where((t) => t.id != tag.id).toList());
-      });
-
-  Future<void> attach(String filename, List<int> bytes) async {
-    if (bytes.length > maxAttachmentBytes) return rejectTooLarge();
-    await _changeExtras(() async {
-      final media =
-          await extrasApi.uploadMedia(entryId: entry!.id, filename: filename, bytes: bytes);
-      entry = entry!.copyWith(media: [...entry!.media, media]);
-    });
-  }
-
-  Future<void> removeMedia(EntryMedia media) => _changeExtras(() async {
-        await extrasApi.deleteMedia(media.id);
-        entry = entry!.copyWith(media: entry!.media.where((m) => m.id != media.id).toList());
       });
 
   Future<void> _changeExtras(Future<void> Function() action) async {
@@ -135,7 +106,7 @@ class EntryDetailViewModel extends ChangeNotifier {
         sentiment: content != previous.content ? 'auto' : sentiment,
         category: category,
       );
-      // La respuesta de la actualización no incluye etiquetas ni adjuntos.
+      // La respuesta de la actualización no incluye las listas relacionadas.
       entry = updated.copyWith(tags: previous.tags, media: previous.media);
       return true;
     } on ApiException catch (e) {
