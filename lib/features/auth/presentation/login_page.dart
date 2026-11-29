@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/di/service_locator.dart';
+import '../../../core/legal/legal_links.dart';
 import '../../../core/navigation/app_shell.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/google_glyph_icon.dart';
@@ -8,8 +9,6 @@ import '../../../l10n/app_localizations.dart';
 import 'forgot_password_page.dart';
 import 'login_view_model.dart';
 import 'register_page.dart';
-
-const _googleSignInEnabled = false;
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -41,12 +40,19 @@ class _LoginPageState extends State<LoginPage> {
       email: _emailController.text.trim(),
       password: _passwordController.text,
     );
-    if (session != null && mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const AppShell()),
-        (route) => false,
-      );
-    }
+    if (session != null && mounted) _enterApp();
+  }
+
+  Future<void> _submitGoogle() async {
+    final session = await _viewModel.submitGoogle();
+    if (session != null && mounted) _enterApp();
+  }
+
+  void _enterApp() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AppShell()),
+      (route) => false,
+    );
   }
 
   @override
@@ -84,11 +90,9 @@ class _LoginPageState extends State<LoginPage> {
                   Text(l10n.loginSubtitle,
                       style: TextStyle(fontSize: 16, height: 1.5, color: colors.textSecondary)),
                   const SizedBox(height: 24),
-                  // El acceso con Google queda oculto hasta integrar el SDK (google_sign_in);
-                  // el backend y el caso de uso ya están listos (submitGoogle).
-                  if (_googleSignInEnabled) ...[
+                  if (_viewModel.isGoogleAvailable) ...[
                       OutlinedButton.icon(
-                        onPressed: _viewModel.isLoading ? null : () {},
+                        onPressed: _viewModel.isLoading ? null : _submitGoogle,
                         icon: GoogleGlyphIcon(color: colors.text),
                         label: Text(l10n.continueWithGoogle),
                         style: OutlinedButton.styleFrom(
@@ -98,7 +102,19 @@ class _LoginPageState extends State<LoginPage> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 6),
+                      // Entrar con Google también crea la cuenta: se informa lo que se acepta.
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('Al continuar con Google aceptas los ',
+                              style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                          _LegalLink(label: 'Términos', url: termsUrl),
+                          Text(' y la ', style: TextStyle(fontSize: 12, color: colors.textSecondary)),
+                          _LegalLink(label: 'Política de Privacidad', url: privacyUrl),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
                       Row(
                         children: [
                           Expanded(child: Divider(color: colors.border)),
@@ -191,4 +207,18 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
+}
+
+class _LegalLink extends StatelessWidget {
+  final String label;
+  final String url;
+  const _LegalLink({required this.label, required this.url});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: () => openLegalDocument(context, url),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.primary)),
+      );
 }
