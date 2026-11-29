@@ -112,7 +112,7 @@ class _PlansPageState extends State<PlansPage> {
     final premium = _viewModel.plans.where((p) => p.isPremium).toList();
     if (premium.isEmpty) return '\$4.99 / mes';
     final p = premium.first;
-    return '\$${p.price.toStringAsFixed(2)} / ${p.interval ?? "mes"}';
+    return '\$${p.price.toStringAsFixed(2)} / ${_intervalLabel(p.interval)}';
   }
 }
 
@@ -199,3 +199,6 @@ class _PlanCard extends StatelessWidget {
     );
   }
 }
+
+/// El backend envía el periodo en inglés ('month' / 'year').
+String _intervalLabel(String? interval) => interval == 'year' ? 'año' : 'mes';

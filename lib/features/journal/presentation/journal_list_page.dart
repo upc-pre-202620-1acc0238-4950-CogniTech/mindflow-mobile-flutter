@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -11,7 +12,8 @@ import 'journal_list_view_model.dart';
 import 'new_entry_page.dart';
 
 class JournalListPage extends StatefulWidget {
-  const JournalListPage({super.key});
+  final ValueListenable<int>? refreshSignal;
+  const JournalListPage({super.key, this.refreshSignal});
 
   @override
   State<JournalListPage> createState() => _JournalListPageState();
@@ -25,6 +27,17 @@ class _JournalListPageState extends State<JournalListPage> {
   void initState() {
     super.initState();
     _viewModel = getIt<JournalListViewModel>();
+    widget.refreshSignal?.addListener(_onRefreshSignal);
+  }
+
+  void _onRefreshSignal() {
+    if (!_viewModel.isLoading) _viewModel.refresh();
+  }
+
+  @override
+  void dispose() {
+    widget.refreshSignal?.removeListener(_onRefreshSignal);
+    super.dispose();
   }
 
   Future<void> _openNewEntry() async {
@@ -158,21 +171,39 @@ class _JournalListPageState extends State<JournalListPage> {
     );
   }
 
+  /// Mensaje centrado que igual permite deslizar hacia abajo para recargar.
+  Widget _refreshableMessage(String text, Color color) {
+    return RefreshIndicator(
+      onRefresh: _viewModel.refresh,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(
+            height: constraints.maxHeight,
+            child: Center(
+                child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: color))),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildList(AppColors colors) {
-    if (_viewModel.isLoading) {
+    // Al recargar se conserva la lista visible; el indicador es solo para la primera carga.
+    if (_viewModel.isLoading && _viewModel.allEntries.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
     if (_viewModel.errorMessage != null) {
-      return Center(child: Text(_viewModel.errorMessage!, style: TextStyle(color: colors.crisisText)));
+      return _refreshableMessage(_viewModel.errorMessage!, colors.crisisText);
     }
     final entries = _viewModel.filteredEntries;
     if (entries.isEmpty) {
-      return Center(
-          child: Text('Aún no hay entradas.', style: TextStyle(color: colors.textSecondary)));
+      return _refreshableMessage('Aún no hay entradas.', colors.textSecondary);
     }
     return RefreshIndicator(
       onRefresh: _viewModel.refresh,
       child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 110, top: 8),
         itemCount: entries.length,
         separatorBuilder: (_, index) => Divider(height: 1, color: colors.border),
