@@ -27,7 +27,20 @@ class _HabitsPageState extends State<HabitsPage> {
     super.initState();
     _habitsViewModel = getIt<HabitsViewModel>();
     _suggestionsViewModel = getIt<HabitSuggestionsViewModel>()
-      ..onHabitAdded = _habitsViewModel.refresh;
+      ..onHabitAdded = _habitsViewModel.refresh
+      ..currentHabitNames = () => _habitsViewModel.habits.map((h) => h.name).toList();
+    _habitsViewModel.addListener(_syncSuggestions);
+  }
+
+  /// Keeps the "Agregado" marks in line with the real habits (for example after deleting one).
+  void _syncSuggestions() {
+    if (!_habitsViewModel.isLoading) _suggestionsViewModel.syncAdded();
+  }
+
+  @override
+  void dispose() {
+    _habitsViewModel.removeListener(_syncSuggestions);
+    super.dispose();
   }
 
   @override

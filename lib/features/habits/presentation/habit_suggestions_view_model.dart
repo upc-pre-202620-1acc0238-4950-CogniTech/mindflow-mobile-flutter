@@ -13,6 +13,10 @@ class HabitSuggestionsViewModel extends ChangeNotifier {
   /// manually pull-to-refresh it.
   VoidCallback? onHabitAdded;
 
+  /// Names of the habits the user has right now. A suggestion whose habit was
+  /// deleted goes back to "Agregar"; one that already exists shows "Agregado".
+  List<String> Function()? currentHabitNames;
+
   HabitSuggestionsViewModel({required this.getSuggestions, required this.createHabit}) {
     refresh();
   }
@@ -31,11 +35,27 @@ class HabitSuggestionsViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       suggestions = await getSuggestions.execute();
+      _markExistingAsAdded();
     } catch (_) {
       errorMessage = 'No se pudieron cargar sugerencias por ahora.';
     } finally {
       isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Recomputes which suggestions are already habits. Called when the habits list changes.
+  void syncAdded() {
+    final before = Set<int>.of(addedIndexes);
+    addedIndexes.clear();
+    _markExistingAsAdded();
+    if (before.length != addedIndexes.length || !before.containsAll(addedIndexes)) notifyListeners();
+  }
+
+  void _markExistingAsAdded() {
+    final names = (currentHabitNames?.call() ?? const <String>[]).map((n) => n.trim().toLowerCase()).toSet();
+    for (var i = 0; i < suggestions.length; i++) {
+      if (names.contains(suggestions[i].name.trim().toLowerCase())) addedIndexes.add(i);
     }
   }
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../wellness/domain/wellness_exercise.dart';
 
 /// Breathing pause (W8), driven by a real [WellnessExercise] (type
@@ -39,7 +40,12 @@ class _BreathingPausePageState extends State<BreathingPausePage>
     if ((widget.exercise.exhaleSeconds ?? 0) > 0)
       _Phase('Exhala', widget.exercise.exhaleSeconds!, 130, _exhaleColor),
     if ((widget.exercise.holdAfterExhaleSeconds ?? 0) > 0)
-      _Phase('Mantén', widget.exercise.holdAfterExhaleSeconds!, 130, _holdColor),
+      _Phase(
+        'Mantén',
+        widget.exercise.holdAfterExhaleSeconds!,
+        130,
+        _holdColor,
+      ),
   ];
 
   int _phase = 0;
@@ -107,10 +113,12 @@ class _BreathingPausePageState extends State<BreathingPausePage>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final phase = _phases.isEmpty ? null : _phases[_phase];
     final phaseColor = phase?.color ?? _inhaleColor;
-    final phaseProgress =
-        phase == null ? 0.0 : (_secondsInPhase / phase.seconds).clamp(0.0, 1.0);
+    final phaseProgress = phase == null
+        ? 0.0
+        : (_secondsInPhase / phase.seconds).clamp(0.0, 1.0);
 
     return Scaffold(
       body: AnimatedContainer(
@@ -119,10 +127,7 @@ class _BreathingPausePageState extends State<BreathingPausePage>
           gradient: RadialGradient(
             center: Alignment.topCenter,
             radius: 1.4,
-            colors: [
-              phaseColor.withValues(alpha: 0.16),
-              const Color(0xFFEEF4FE),
-            ],
+            colors: [phaseColor.withValues(alpha: 0.16), colors.tintBlue],
           ),
         ),
         child: SafeArea(
@@ -145,18 +150,26 @@ class _BreathingPausePageState extends State<BreathingPausePage>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(widget.exercise.name,
-                            style: const TextStyle(fontSize: 14, color: Color(0xFF5A6070))),
+                        Text(
+                          widget.exercise.name,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: colors.textSecondary,
+                          ),
+                        ),
                         AnimatedSwitcher(
                           duration: const Duration(milliseconds: 250),
                           child: Text(
-                            _done ? 'Bien hecho' : (phase?.label ?? widget.exercise.name),
+                            _done
+                                ? 'Bien hecho'
+                                : (phase?.label ?? widget.exercise.name),
                             key: ValueKey('$_phase-$_cycle-$_done'),
                             style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.01,
-                                color: _done ? const Color(0xFF1B2333) : phaseColor),
+                              fontSize: 28,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.01,
+                              color: _done ? colors.text : phaseColor,
+                            ),
                           ),
                         ),
                       ],
@@ -165,62 +178,114 @@ class _BreathingPausePageState extends State<BreathingPausePage>
                 ),
                 Expanded(
                   child: Center(
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _pulseController,
-                          builder: (context, child) {
-                            final ambient =
-                                1 + (math.sin(_pulseController.value * math.pi) * 0.02);
-                            return Transform.scale(scale: _done ? 1 : ambient, child: child);
-                          },
-                          child: SizedBox(
-                            width: 266,
-                            height: 266,
-                            child: CircularProgressIndicator(
-                              value: _done ? 1 : phaseProgress,
-                              strokeWidth: 5,
-                              backgroundColor: phaseColor.withValues(alpha: 0.12),
-                              valueColor: AlwaysStoppedAnimation(phaseColor),
-                            ),
-                          ),
-                        ),
-                        AnimatedContainer(
-                          duration: Duration(seconds: phase?.seconds ?? 1),
-                          curve: Curves.easeInOut,
-                          width: phase?.circleSize ?? 180,
-                          height: phase?.circleSize ?? 180,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                Colors.white,
-                                phaseColor.withValues(alpha: 0.18),
-                              ],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: phaseColor.withValues(alpha: 0.35),
-                                blurRadius: 30,
-                                spreadRadius: 2,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              AnimatedBuilder(
+                                animation: _pulseController,
+                                builder: (context, child) {
+                                  final ambient =
+                                      1 +
+                                      (math.sin(
+                                            _pulseController.value * math.pi,
+                                          ) *
+                                          0.02);
+                                  return Transform.scale(
+                                    scale: _done ? 1 : ambient,
+                                    child: child,
+                                  );
+                                },
+                                child: SizedBox(
+                                  width: 266,
+                                  height: 266,
+                                  child: CircularProgressIndicator(
+                                    value: _done ? 1 : phaseProgress,
+                                    strokeWidth: 5,
+                                    backgroundColor: phaseColor.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                    valueColor: AlwaysStoppedAnimation(
+                                      phaseColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              AnimatedContainer(
+                                duration: Duration(
+                                  seconds: phase?.seconds ?? 1,
+                                ),
+                                curve: Curves.easeInOut,
+                                width: phase?.circleSize ?? 180,
+                                height: phase?.circleSize ?? 180,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: RadialGradient(
+                                    colors: [
+                                      colors.surface,
+                                      phaseColor.withValues(alpha: 0.18),
+                                    ],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: phaseColor.withValues(alpha: 0.35),
+                                      blurRadius: 30,
+                                      spreadRadius: 2,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    _timeLabel,
+                                    style: TextStyle(
+                                      fontSize: 44,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.text,
+                                    ),
+                                  ),
+                                  if (_totalCycles > 1)
+                                    Text(
+                                      'ciclo $_cycle de $_totalCycles',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: colors.textSecondary,
+                                      ),
+                                    )
+                                  else
+                                    Text(
+                                      'restante',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ],
                           ),
-                        ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(_timeLabel,
-                                style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w600)),
-                            if (_totalCycles > 1)
-                              Text('ciclo $_cycle de $_totalCycles',
-                                  style: const TextStyle(fontSize: 14, color: Color(0xFF5A6070)))
-                            else
-                              const Text('restante', style: TextStyle(fontSize: 14, color: Color(0xFF5A6070))),
+                          if (widget.exercise.description.isNotEmpty) ...[
+                            const SizedBox(height: 24),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 300),
+                              child: Text(
+                                widget.exercise.description,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  height: 1.5,
+                                  color: colors.text,
+                                ),
+                              ),
+                            ),
                           ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -229,8 +294,9 @@ class _BreathingPausePageState extends State<BreathingPausePage>
                   style: ElevatedButton.styleFrom(
                     backgroundColor: phaseColor,
                     minimumSize: const Size.fromHeight(52),
-                    shape:
-                        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   child: Text(_done ? 'Listo' : 'Terminar antes'),
                 ),
