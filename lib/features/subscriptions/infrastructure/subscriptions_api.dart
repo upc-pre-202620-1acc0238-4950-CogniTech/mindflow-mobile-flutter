@@ -15,6 +15,14 @@ class SubscriptionsApi {
     return CurrentSubscription.fromJson(json);
   }
 
+  /// Switches the plan. Going down to `freemium` is immediate. Going up to
+  /// `premium` throws an [ApiException] with status 409 when the payment is
+  /// required; the caller then opens [startCheckout].
+  Future<CurrentSubscription> changePlan(String plan) async {
+    final json = await client.post('/subscriptions/plan', body: {'plan': plan}) as Map<String, dynamic>;
+    return CurrentSubscription.fromJson(json);
+  }
+
   /// Returns the Stripe Checkout URL to open in a browser (test mode —
   /// the backend has no mobile deep-link return target, so the app
   /// re-polls `/subscriptions/me` after the user comes back instead of

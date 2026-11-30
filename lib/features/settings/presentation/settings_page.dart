@@ -121,7 +121,18 @@ class _SettingsPageState extends State<SettingsPage> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: colors.border.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(12)),
-                  child: const Text('Tus entradas son privadas. Nadie en tu empresa puede verlas.',
+                  child: const Text(
+                      'El contenido de tus entradas se guarda cifrado en el servidor. Para responderte y '
+                      'resumir tu semana, MindFlow envía fragmentos de tu texto al servicio de IA (Gemini).',
+                      style: TextStyle(fontSize: 14)),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: colors.border.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(12)),
+                  child: const Text(
+                      'MindFlow es una herramienta de reflexión y bienestar: no es un servicio clínico ni de '
+                      'emergencias, y no reemplaza la atención de un profesional de la salud.',
                       style: TextStyle(fontSize: 14)),
                 ),
                 _SectionLabel('Privacidad'),

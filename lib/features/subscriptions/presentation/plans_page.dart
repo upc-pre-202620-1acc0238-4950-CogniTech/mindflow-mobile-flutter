@@ -39,7 +39,7 @@ class _PlansPageState extends State<PlansPage> {
             if (_viewModel.isLoading) {
               return const Center(child: CircularProgressIndicator());
             }
-            final isPremium = _viewModel.current?.isPremium ?? false;
+            final isPremium = _viewModel.current?.isPremium ?? true;
 
             return RefreshIndicator(
               onRefresh: _viewModel.refresh,
@@ -63,8 +63,17 @@ class _PlansPageState extends State<PlansPage> {
                       'Hábitos que se adaptan al estrés',
                       'Guías de respiración y meditación',
                       'Análisis: entradas, estado de ánimo, categorías',
-                      'Exportación en PDF y CSV',
                     ],
+                    action: isPremium
+                        ? OutlinedButton(
+                            onPressed: _viewModel.isChangingPlan ? null : _confirmDowngrade,
+                            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                            child: _viewModel.isChangingPlan
+                                ? const SizedBox(
+                                    width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Text('Cambiar a Freemium'),
+                          )
+                        : null,
                   ),
                   const SizedBox(height: 14),
                   _PlanCard(
@@ -74,7 +83,7 @@ class _PlansPageState extends State<PlansPage> {
                     highlighted: true,
                     features: const [
                       'Todo lo de Freemium',
-                      'Apoya el desarrollo del proyecto',
+                      'Exportación de reportes en PDF y CSV',
                     ],
                     action: isPremium
                         ? null
@@ -94,9 +103,9 @@ class _PlansPageState extends State<PlansPage> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Los pagos son procesados por Stripe. Por ahora, Freemium y Premium desbloquean '
-                    'las mismas funciones en la app — Premium es el plan que mantiene financiado el '
-                    'proyecto a medida que se lancen más funciones exclusivas.',
+                    'Los pagos son procesados por Stripe. Premium incluye la exportación de reportes en PDF y CSV; '
+                    'el resto de las funciones está disponible en ambos planes. Puedes pasar a Freemium cuando '
+                    'quieras y volver a Premium con un pago.',
                     style: TextStyle(fontSize: 13, color: colors.textSecondary),
                   ),
                 ],
@@ -106,6 +115,24 @@ class _PlansPageState extends State<PlansPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDowngrade() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Cambiar a Freemium?'),
+        content: const Text(
+          'Dejarás de poder exportar tus reportes en PDF y CSV. Podrás volver a Premium cuando quieras, '
+          'con un pago.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Cambiar a Freemium')),
+        ],
+      ),
+    );
+    if (confirmed == true) await _viewModel.downgrade();
   }
 
   String _premiumPriceLabel() {

@@ -69,6 +69,7 @@ import '../../features/profile/presentation/profile_view_model.dart';
 import '../../features/settings/infrastructure/pin_status_cache.dart';
 import '../../features/settings/infrastructure/pin_api.dart';
 import '../../features/settings/presentation/settings_view_model.dart';
+import '../../features/subscriptions/application/change_plan_use_case.dart';
 import '../../features/subscriptions/application/get_my_subscription_use_case.dart';
 import '../../features/subscriptions/application/get_plans_use_case.dart';
 import '../../features/subscriptions/application/start_checkout_use_case.dart';
@@ -203,10 +204,13 @@ void setupDependencies() {
       () => GetMySubscriptionUseCase(api: getIt<SubscriptionsApi>()));
   getIt.registerLazySingleton<StartCheckoutUseCase>(
       () => StartCheckoutUseCase(api: getIt<SubscriptionsApi>()));
+  getIt.registerLazySingleton<ChangePlanUseCase>(
+      () => ChangePlanUseCase(api: getIt<SubscriptionsApi>()));
   getIt.registerFactory<PlansViewModel>(() => PlansViewModel(
         getPlans: getIt<GetPlansUseCase>(),
         getMySubscription: getIt<GetMySubscriptionUseCase>(),
         startCheckout: getIt<StartCheckoutUseCase>(),
+        changePlan: getIt<ChangePlanUseCase>(),
       ));
 
   // Settings
