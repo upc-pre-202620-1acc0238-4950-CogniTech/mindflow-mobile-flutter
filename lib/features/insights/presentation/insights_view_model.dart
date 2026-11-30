@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../habits/application/get_habits_use_case.dart';
 import '../../habits/domain/habit.dart';
 import '../application/export_report_use_case.dart';
@@ -31,6 +32,9 @@ class InsightsViewModel extends ChangeNotifier {
 
   bool isLoading = true;
   bool isExporting = false;
+
+  /// True when the last export was refused because the account is Freemium.
+  bool requiresPremium = false;
   String? errorMessage;
   int rangeIndex = 1;
   AnalyticsDashboard? dashboard;
@@ -119,11 +123,19 @@ class InsightsViewModel extends ChangeNotifier {
 
   Future<String?> export({required bool pdf}) async {
     isExporting = true;
+    requiresPremium = false;
     errorMessage = null;
     notifyListeners();
     try {
       final file = pdf ? await exportReport.executePdf() : await exportReport.executeCsv();
       return file.path;
+    } on ApiException catch (e) {
+      if (e.statusCode == 403) {
+        requiresPremium = true;
+      } else {
+        errorMessage = 'No se pudo exportar el reporte. Intenta de nuevo.';
+      }
+      return null;
     } catch (_) {
       errorMessage = 'No se pudo exportar el reporte. Intenta de nuevo.';
       return null;

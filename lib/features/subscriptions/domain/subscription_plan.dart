@@ -30,7 +30,7 @@ class CurrentSubscription {
   bool get isPremium => plan == 'premium';
 
   factory CurrentSubscription.fromJson(Map<String, dynamic> json) => CurrentSubscription(
-        plan: (json['plan'] as String?) ?? 'freemium',
+        plan: (json['plan'] as String?) ?? 'premium',
         status: (json['status'] as String?) ?? 'active',
       );
 }

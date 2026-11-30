@@ -41,7 +41,7 @@ class SettingsViewModel extends ChangeNotifier {
   bool isLoading = true;
   String? errorMessage;
   UserProfile? profile;
-  String plan = 'freemium';
+  String plan = 'premium';
 
   bool hasPin = false;
   bool isMutatingPin = false;

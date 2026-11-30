@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/di/service_locator.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../subscriptions/presentation/plans_page.dart';
 import 'ai_insights_section.dart';
 import 'insights_view_model.dart';
 
@@ -39,8 +40,28 @@ class _InsightsPageState extends State<InsightsPage> {
 
   Future<void> _export({required bool pdf}) async {
     final path = await _viewModel.export(pdf: pdf);
-    if (path != null && mounted) {
+    if (!mounted) return;
+    if (_viewModel.requiresPremium) {
+      await _showPremiumDialog();
+    } else if (path != null) {
       await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: 'Reporte de MindFlow'));
+    }
+  }
+
+  Future<void> _showPremiumDialog() async {
+    final seePlans = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Función Premium'),
+        content: const Text('La exportación de reportes en PDF y CSV es parte del plan Premium.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Ahora no')),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Ver planes')),
+        ],
+      ),
+    );
+    if (seePlans == true && mounted) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlansPage()));
     }
   }
 
