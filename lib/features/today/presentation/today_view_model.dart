@@ -49,8 +49,15 @@ class TodayViewModel extends ChangeNotifier {
     }
   }
 
+  /// Tapping the selected mood again deselects it. Picking a mood starts a new
+  /// check-in, so the previous answer is cleared.
   void pickMood(int index) {
-    selectedMood = index;
+    if (selectedMood == index) {
+      selectedMood = null;
+    } else {
+      selectedMood = index;
+      checkInResult = null;
+    }
     notifyListeners();
   }
 
@@ -65,6 +72,7 @@ class TodayViewModel extends ChangeNotifier {
         category: 'Reflexión personal',
         sentiment: mood.sentiment,
       );
+      selectedMood = null; // the check-in is saved: leave the chips ready for the next one
       if (!checkInResult!.isPending) await refresh();
     } catch (_) {
       errorMessage = 'No se pudo guardar tu check-in. Intenta de nuevo.';

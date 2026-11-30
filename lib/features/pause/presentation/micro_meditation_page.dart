@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../wellness/domain/wellness_exercise.dart';
 
 /// Meditation pause (W13), driven by a real [WellnessExercise] (type
@@ -55,17 +56,18 @@ class _MicroMeditationPageState extends State<MicroMeditationPage>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final done = _secondsLeft <= 0;
     final progress =
         _totalSeconds == 0 ? 1.0 : (1 - (_secondsLeft / _totalSeconds)).clamp(0.0, 1.0);
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
             center: Alignment.topCenter,
             radius: 1.4,
-            colors: [Color(0x1A7B5DE0), Color(0xFFEEF4FE)],
+            colors: [const Color(0x1A7B5DE0), colors.tintBlue],
           ),
         ),
         child: SafeArea(
@@ -87,10 +89,13 @@ class _MicroMeditationPageState extends State<MicroMeditationPage>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Meditación · ${widget.exercise.durationLabel}',
-                          style: const TextStyle(fontSize: 14, color: Color(0xFF5A6070))),
+                          style: TextStyle(fontSize: 14, color: colors.textSecondary)),
                       Text(widget.exercise.name,
-                          style: const TextStyle(
-                              fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -0.01)),
+                          style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.01,
+                              color: colors.text)),
                     ],
                   ),
                 ),
@@ -126,7 +131,7 @@ class _MicroMeditationPageState extends State<MicroMeditationPage>
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   gradient: RadialGradient(
-                                    colors: [Colors.white, _tint.withValues(alpha: 0.2)],
+                                    colors: [colors.surface, _tint.withValues(alpha: 0.2)],
                                   ),
                                   boxShadow: [
                                     BoxShadow(
@@ -138,7 +143,8 @@ class _MicroMeditationPageState extends State<MicroMeditationPage>
                                 ),
                                 alignment: Alignment.center,
                                 child: Text(done ? 'Listo' : _timeLabel,
-                                    style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600)),
+                                    style: TextStyle(
+                                        fontSize: 34, fontWeight: FontWeight.w600, color: colors.text)),
                               ),
                             ),
                           ],
@@ -148,7 +154,7 @@ class _MicroMeditationPageState extends State<MicroMeditationPage>
                           constraints: const BoxConstraints(maxWidth: 300),
                           child: Text(widget.exercise.description,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 18, height: 1.5)),
+                              style: TextStyle(fontSize: 18, height: 1.5, color: colors.text)),
                         ),
                       ],
                     ),

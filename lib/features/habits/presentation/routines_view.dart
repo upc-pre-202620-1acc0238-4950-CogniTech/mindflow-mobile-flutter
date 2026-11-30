@@ -184,6 +184,17 @@ class RoutinesView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
+          if (viewModel.statusFilterIndex == 3)
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: colors.tintBlue, borderRadius: BorderRadius.circular(12)),
+              child: Text(
+                'Los hábitos se pausan solos cuando MindFlow detecta estrés alto en tus entradas, y se '
+                'reactivan cuando baja. No se pueden pausar a mano.',
+                style: TextStyle(fontSize: 14, height: 1.4, color: colors.text),
+              ),
+            ),
           if (viewModel.errorMessage != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -193,7 +204,9 @@ class RoutinesView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 24),
               child: Center(
-                  child: Text('No hay hábitos aquí.', style: TextStyle(color: colors.textSecondary))),
+                  child: Text(
+                      viewModel.statusFilterIndex == 3 ? 'No tienes hábitos pausados.' : 'No hay hábitos aquí.',
+                      style: TextStyle(color: colors.textSecondary))),
             )
           else
             for (final habit in viewModel.filteredHabits)
